@@ -1,92 +1,127 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, Platform, ScrollView, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import Colors from '@/constants/colors';
 import { useApp } from '@/lib/app-context';
+import { INTERESTS, Interest } from '@/lib/interests';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
-  const { saveProfile } = useApp();
+  const { saveProfile, auth } = useApp();
+  const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
   const [favoriteOrder, setFavoriteOrder] = useState('');
-  const [step, setStep] = useState(0);
+  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+  const [photoUri, setPhotoUri] = useState<string | undefined>();
+  const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
-  const canProceed = step === 0 ? name.trim().length >= 2 : true;
-  const canFinish = name.trim().length >= 2;
+  const totalSteps = 4;
 
-  const handleNext = async () => {
-    if (step === 0 && canProceed) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setStep(1);
-      return;
-    }
-    if (step === 1) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      const profile = {
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        name: name.trim(),
-        bio: bio.trim() || 'Coffee lover',
-        favoriteOrder: favoriteOrder.trim() || 'Latte',
-        avatar: name.charAt(0).toUpperCase(),
-        createdAt: Date.now(),
-      };
-      await saveProfile(profile);
-      router.replace('/');
+  const canNext = () => {
+    if (step === 0) return name.trim().length >= 2;
+    if (step === 1) return true;
+    if (step === 2) return selectedInterests.length >= 2;
+    if (step === 3) return true;
+    return false;
+  };
+
+  const toggleInterest = (id: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedInterests(prev =>
+      prev.includes(id)
+        ? prev.filter(i => i !== id)
+        : prev.length < 8
+          ? [...prev, id]
+          : prev
+    );
+  };
+
+  const pickPhoto = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      setPhotoUri(result.assets[0].uri);
     }
   };
 
-  const webTopInset = Platform.OS === 'web' ? 67 : 0;
+  const handleNext = async () => {
+    if (!canNext()) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-  return (
-    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
-      <KeyboardAwareScrollViewCompat
-        style={styles.scrollView}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 20) }]}
-        bottomOffset={40}
-      >
-        <View style={styles.iconRow}>
-          <View style={styles.coffeeCup}>
-            <Ionicons name="cafe" size={40} color={Colors.primary} />
-          </View>
-        </View>
+    if (step < totalSteps - 1) {
+      setStep(step + 1);
+      return;
+    }
 
-        <Text style={styles.title}>
-          {step === 0 ? "What's your name?" : "Tell us about you"}
-        </Text>
-        <Text style={styles.subtitle}>
-          {step === 0
-            ? "This is how your coffee match will know you"
-            : "Help your match start a conversation"
-          }
-        </Text>
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    const profile = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      name: name.trim(),
+      bio: bio.trim() || 'Coffee lover',
+      favoriteOrder: favoriteOrder.trim() || 'Latte',
+      avatar: name.charAt(0).toUpperCase(),
+      photoUri,
+      interests: selectedInterests,
+      phoneNumber: auth?.phoneNumber || '',
+      createdAt: Date.now(),
+    };
+    await saveProfile(profile);
+    router.replace('/');
+  };
 
-        {step === 0 ? (
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Your Name</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g. Alex"
-              placeholderTextColor={Colors.textMuted}
-              value={name}
-              onChangeText={setName}
-              autoFocus
-              autoCapitalize="words"
-              returnKeyType="next"
-              maxLength={30}
-            />
-          </View>
-        ) : (
-          <>
+  const handleBack = () => {
+    if (step > 0) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setStep(step - 1);
+    }
+  };
+
+  const renderStep = () => {
+    switch (step) {
+      case 0:
+        return (
+          <Animated.View entering={Platform.OS !== 'web' ? FadeInDown.springify() : undefined}>
+            <Text style={styles.stepTitle}>What's your name?</Text>
+            <Text style={styles.stepSubtitle}>This is how your coffee match will know you</Text>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Your Name</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. Aarav"
+                placeholderTextColor={Colors.textMuted}
+                value={name}
+                onChangeText={setName}
+                autoFocus
+                autoCapitalize="words"
+                maxLength={30}
+              />
+            </View>
+          </Animated.View>
+        );
+
+      case 1:
+        return (
+          <Animated.View entering={Platform.OS !== 'web' ? FadeInDown.springify() : undefined}>
+            <Text style={styles.stepTitle}>Tell us about you</Text>
+            <Text style={styles.stepSubtitle}>Help your match start a conversation</Text>
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Short Bio</Text>
               <TextInput
                 style={[styles.input, styles.textArea]}
-                placeholder="e.g. Morning coffee enthusiast"
+                placeholder="e.g. Software engineer who loves filter coffee"
                 placeholderTextColor={Colors.textMuted}
                 value={bio}
                 onChangeText={setBio}
@@ -97,7 +132,7 @@ export default function OnboardingScreen() {
               <Text style={styles.charCount}>{bio.length}/120</Text>
             </View>
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Go-to Order</Text>
+              <Text style={styles.label}>Go-to Coffee Order</Text>
               <TextInput
                 style={styles.input}
                 placeholder="e.g. Oat Milk Latte"
@@ -107,40 +142,146 @@ export default function OnboardingScreen() {
                 maxLength={40}
               />
             </View>
-          </>
-        )}
+          </Animated.View>
+        );
 
+      case 2:
+        return (
+          <Animated.View entering={Platform.OS !== 'web' ? FadeInDown.springify() : undefined}>
+            <Text style={styles.stepTitle}>Your interests</Text>
+            <Text style={styles.stepSubtitle}>
+              Pick at least 2 (up to 8) to help us find great matches
+            </Text>
+            <View style={styles.interestsGrid}>
+              {INTERESTS.map((interest: Interest) => {
+                const isSelected = selectedInterests.includes(interest.id);
+                return (
+                  <Pressable
+                    key={interest.id}
+                    onPress={() => toggleInterest(interest.id)}
+                    style={[
+                      styles.interestChip,
+                      isSelected && styles.interestChipActive,
+                    ]}
+                  >
+                    <Ionicons
+                      name={interest.icon as keyof typeof Ionicons.glyphMap}
+                      size={16}
+                      color={isSelected ? '#FFFFFF' : Colors.textSecondary}
+                    />
+                    <Text style={[
+                      styles.interestLabel,
+                      isSelected && styles.interestLabelActive,
+                    ]}>
+                      {interest.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={styles.selectedCount}>
+              {selectedInterests.length}/8 selected
+            </Text>
+          </Animated.View>
+        );
+
+      case 3:
+        return (
+          <Animated.View entering={Platform.OS !== 'web' ? FadeInDown.springify() : undefined}>
+            <Text style={styles.stepTitle}>Add a photo</Text>
+            <Text style={styles.stepSubtitle}>Optional, but it helps your match recognize you</Text>
+            <Pressable onPress={pickPhoto} style={styles.photoPickerContainer}>
+              {photoUri ? (
+                <Image source={{ uri: photoUri }} style={styles.photoPreview} />
+              ) : (
+                <View style={styles.photoPlaceholder}>
+                  <Ionicons name="camera" size={36} color={Colors.textMuted} />
+                  <Text style={styles.photoPlaceholderText}>Tap to add photo</Text>
+                </View>
+              )}
+            </Pressable>
+            {photoUri && (
+              <Pressable onPress={() => setPhotoUri(undefined)} style={styles.removePhotoBtn}>
+                <Ionicons name="close-circle" size={16} color={Colors.error} />
+                <Text style={styles.removePhotoText}>Remove photo</Text>
+              </Pressable>
+            )}
+          </Animated.View>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
+      <View style={styles.header}>
+        {step > 0 ? (
+          <Pressable onPress={handleBack} style={styles.headerBtn}>
+            <Ionicons name="arrow-back" size={22} color={Colors.text} />
+          </Pressable>
+        ) : (
+          <View style={styles.headerBtn} />
+        )}
+        <View style={styles.progressRow}>
+          {Array.from({ length: totalSteps }).map((_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.progressDot,
+                i <= step && styles.progressDotActive,
+                i === step && styles.progressDotCurrent,
+              ]}
+            />
+          ))}
+        </View>
+        <View style={styles.headerBtn} />
+      </View>
+
+      {step === 2 ? (
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 0) + 100 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {renderStep()}
+        </ScrollView>
+      ) : (
+        <KeyboardAwareScrollViewCompat
+          style={styles.scrollView}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 0) + 100 }]}
+          bottomOffset={40}
+        >
+          {renderStep()}
+        </KeyboardAwareScrollViewCompat>
+      )}
+
+      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 0) + 12 }]}>
         <Pressable
           onPress={handleNext}
-          disabled={!canProceed}
+          disabled={!canNext()}
           style={({ pressed }) => [
-            styles.button,
-            !canProceed && styles.buttonDisabled,
-            pressed && canProceed && styles.buttonPressed,
+            styles.nextBtn,
+            !canNext() && styles.nextBtnDisabled,
+            pressed && canNext() && styles.nextBtnPressed,
           ]}
         >
-          <Text style={[styles.buttonText, !canProceed && styles.buttonTextDisabled]}>
-            {step === 0 ? 'Continue' : "Let's go"}
+          <Text style={[styles.nextBtnText, !canNext() && styles.nextBtnTextDisabled]}>
+            {step === totalSteps - 1 ? "Let's go!" : 'Continue'}
           </Text>
           <Ionicons
-            name="arrow-forward"
+            name={step === totalSteps - 1 ? 'checkmark' : 'arrow-forward'}
             size={20}
-            color={canProceed ? '#FFFFFF' : Colors.textMuted}
+            color={canNext() ? '#FFFFFF' : Colors.textMuted}
           />
         </Pressable>
-
-        {step === 1 && (
-          <Pressable onPress={() => setStep(0)} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={16} color={Colors.textSecondary} />
-            <Text style={styles.backText}>Back</Text>
+        {step === 3 && (
+          <Pressable onPress={handleNext} style={styles.skipBtn}>
+            <Text style={styles.skipText}>Skip for now</Text>
           </Pressable>
         )}
-
-        <View style={styles.dots}>
-          <View style={[styles.dot, step === 0 && styles.dotActive]} />
-          <View style={[styles.dot, step === 1 && styles.dotActive]} />
-        </View>
-      </KeyboardAwareScrollViewCompat>
+      </View>
     </View>
   );
 }
@@ -150,32 +291,50 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  scrollView: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 24,
-    paddingTop: 40,
-  },
-  iconRow: {
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 32,
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-  coffeeCup: {
-    width: 80,
-    height: 80,
-    borderRadius: 24,
-    backgroundColor: Colors.warm,
+  headerBtn: {
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: {
+  progressRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  progressDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.cardBorder,
+  },
+  progressDotActive: {
+    backgroundColor: Colors.primaryLight,
+  },
+  progressDotCurrent: {
+    backgroundColor: Colors.primary,
+    width: 24,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    paddingTop: 16,
+  },
+  stepTitle: {
     fontFamily: 'Nunito_800ExtraBold',
     fontSize: 28,
     color: Colors.text,
     marginBottom: 8,
   },
-  subtitle: {
+  stepSubtitle: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 15,
     color: Colors.textSecondary,
@@ -215,7 +374,92 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 4,
   },
-  button: {
+  interestsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  interestChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: Colors.card,
+    borderWidth: 1.5,
+    borderColor: Colors.cardBorder,
+  },
+  interestChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  interestLabel: {
+    fontFamily: 'Nunito_600SemiBold',
+    fontSize: 13,
+    color: Colors.text,
+  },
+  interestLabelActive: {
+    color: '#FFFFFF',
+  },
+  selectedCount: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 12,
+    color: Colors.textMuted,
+    textAlign: 'center',
+    marginTop: 16,
+  },
+  photoPickerContainer: {
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  photoPreview: {
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: Colors.warm,
+  },
+  photoPlaceholder: {
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: Colors.warm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.cardBorder,
+    borderStyle: 'dashed',
+  },
+  photoPlaceholderText: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 13,
+    color: Colors.textMuted,
+    marginTop: 8,
+  },
+  removePhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    marginTop: 12,
+  },
+  removePhotoText: {
+    fontFamily: 'Nunito_600SemiBold',
+    fontSize: 13,
+    color: Colors.error,
+  },
+  bottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    backgroundColor: Colors.background,
+    borderTopWidth: 1,
+    borderTopColor: Colors.cardBorder,
+  },
+  nextBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -223,50 +467,29 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 16,
     gap: 8,
-    marginTop: 12,
   },
-  buttonDisabled: {
+  nextBtnDisabled: {
     backgroundColor: Colors.cardBorder,
   },
-  buttonPressed: {
+  nextBtnPressed: {
     opacity: 0.9,
     transform: [{ scale: 0.98 }],
   },
-  buttonText: {
+  nextBtnText: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 16,
     color: '#FFFFFF',
   },
-  buttonTextDisabled: {
+  nextBtnTextDisabled: {
     color: Colors.textMuted,
   },
-  backButton: {
-    flexDirection: 'row',
+  skipBtn: {
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 16,
-    padding: 8,
+    paddingVertical: 12,
   },
-  backText: {
+  skipText: {
     fontFamily: 'Nunito_600SemiBold',
     fontSize: 14,
     color: Colors.textSecondary,
-  },
-  dots: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 32,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Colors.cardBorder,
-  },
-  dotActive: {
-    backgroundColor: Colors.primary,
-    width: 24,
   },
 });

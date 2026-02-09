@@ -5,7 +5,14 @@ const KEYS = {
   ORDERS: 'brewmeet_orders',
   MATCHES: 'brewmeet_matches',
   MESSAGES: 'brewmeet_messages',
+  AUTH: 'brewmeet_auth',
 };
+
+export interface AuthData {
+  phoneNumber: string;
+  isVerified: boolean;
+  verifiedAt: number;
+}
 
 export interface Profile {
   id: string;
@@ -13,7 +20,18 @@ export interface Profile {
   bio: string;
   favoriteOrder: string;
   avatar: string;
+  photoUri?: string;
+  interests: string[];
+  phoneNumber: string;
   createdAt: number;
+  enrichment?: ProfileEnrichment;
+}
+
+export interface ProfileEnrichment {
+  conversationStarters: string[];
+  matchingTags: string[];
+  personalitySummary: string;
+  coffeeMeetupStyle: string;
 }
 
 export interface CoffeeOrder {
@@ -25,19 +43,24 @@ export interface CoffeeOrder {
   status: 'pending' | 'matched' | 'ready';
   createdAt: number;
   matchId?: string;
+  shopId?: string;
 }
 
 export interface Match {
   id: string;
   orderId: string;
+  shopId?: string;
   matchedPerson: {
     name: string;
     bio: string;
     favoriteOrder: string;
     avatar: string;
+    interests: string[];
+    enrichment?: ProfileEnrichment;
   };
   timestamp: number;
   chatMessages: ChatMessage[];
+  commonInterests: string[];
 }
 
 export interface ChatMessage {
@@ -48,27 +71,34 @@ export interface ChatMessage {
 }
 
 const FAKE_NAMES = [
-  'Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey',
-  'Riley', 'Quinn', 'Avery', 'Cameron', 'Dakota',
-  'Sage', 'Rowan', 'Blair', 'Reese', 'Finley',
+  'Aarav', 'Priya', 'Rohan', 'Sneha', 'Arjun',
+  'Kavya', 'Vikram', 'Ananya', 'Karthik', 'Meera',
+  'Rahul', 'Divya', 'Nikhil', 'Riya', 'Siddharth',
 ];
 
 const FAKE_BIOS = [
-  'Morning coffee enthusiast. Always up for a chat!',
-  'Developer by day, barista by heart.',
-  'New in town, looking for coffee buddies.',
-  'Believes life is too short for bad coffee.',
-  'Bookworm who reads at coffee shops.',
-  'Music lover who needs caffeine to function.',
-  'Freelance designer with a latte addiction.',
-  'Dog parent & espresso aficionado.',
-  'Yoga instructor fueled by matcha.',
-  'Startup founder running on cold brew.',
+  'Software engineer who loves filter coffee and deep conversations.',
+  'Startup founder exploring Bengaluru one coffee at a time.',
+  'Designer by day, coffee connoisseur by always.',
+  'New to Bengaluru, looking for coffee buddies and local tips.',
+  'Bookworm who haunts every coffee shop in Koramangala.',
+  'Music producer fueled by espresso and good vibes.',
+  'Freelance writer always looking for the perfect writing spot.',
+  'Dog parent and cold brew addict based in Indiranagar.',
+  'Yoga instructor who believes in mindful coffee breaks.',
+  'Product manager running on cold brew and deadlines.',
 ];
 
 const FAKE_ORDERS = [
-  'Oat Milk Latte', 'Americano', 'Cappuccino', 'Cold Brew',
-  'Matcha Latte', 'Flat White', 'Cortado', 'Mocha',
+  'Oat Milk Latte', 'Filter Coffee', 'Cappuccino', 'Cold Brew',
+  'Matcha Latte', 'Flat White', 'Cortado', 'Espresso',
+];
+
+const ALL_INTERESTS = [
+  'tech', 'startups', 'design', 'music', 'reading', 'fitness',
+  'travel', 'food', 'art', 'photography', 'movies', 'gaming',
+  'yoga', 'pets', 'coding', 'writing', 'finance', 'networking',
+  'sustainability', 'cooking',
 ];
 
 const AVATARS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
@@ -77,16 +107,39 @@ const GREETING_MESSAGES = [
   "Hey! Looks like we're both grabbing coffee. What are you having?",
   "Hi there! Great taste in coffee. Been to this place before?",
   "Hello! Perfect timing for a coffee break, right?",
-  "Hey! I'm waiting for my order too. What brings you here today?",
-  "Hi! Another coffee lover, I see. What's your go-to order?",
+  "Hey! I see we share some interests. Tell me more about yourself!",
+  "Hi! Another coffee lover in the queue. What brings you here today?",
 ];
 
-function generateFakePerson() {
+function pickRandom<T>(arr: T[], count: number): T[] {
+  const shuffled = [...arr].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, count);
+}
+
+function generateFakePerson(userInterests: string[]) {
   const name = FAKE_NAMES[Math.floor(Math.random() * FAKE_NAMES.length)];
   const bio = FAKE_BIOS[Math.floor(Math.random() * FAKE_BIOS.length)];
   const favoriteOrder = FAKE_ORDERS[Math.floor(Math.random() * FAKE_ORDERS.length)];
   const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
-  return { name, bio, favoriteOrder, avatar };
+
+  const sharedCount = Math.min(2, userInterests.length);
+  const sharedInterests = pickRandom(userInterests, sharedCount);
+  const otherInterests = pickRandom(
+    ALL_INTERESTS.filter(i => !sharedInterests.includes(i)),
+    3
+  );
+  const interests = [...sharedInterests, ...otherInterests];
+
+  return { name, bio, favoriteOrder, avatar, interests };
+}
+
+export async function getAuth(): Promise<AuthData | null> {
+  const data = await AsyncStorage.getItem(KEYS.AUTH);
+  return data ? JSON.parse(data) : null;
+}
+
+export async function saveAuth(auth: AuthData): Promise<void> {
+  await AsyncStorage.setItem(KEYS.AUTH, JSON.stringify(auth));
 }
 
 export async function getProfile(): Promise<Profile | null> {
@@ -123,14 +176,17 @@ export async function getMatches(): Promise<Match[]> {
   return data ? JSON.parse(data) : [];
 }
 
-export async function createMatch(orderId: string): Promise<Match> {
+export async function createMatch(orderId: string, userInterests: string[], shopId?: string): Promise<Match> {
   const matches = await getMatches();
-  const person = generateFakePerson();
+  const person = generateFakePerson(userInterests);
   const greeting = GREETING_MESSAGES[Math.floor(Math.random() * GREETING_MESSAGES.length)];
+
+  const commonInterests = person.interests.filter(i => userInterests.includes(i));
 
   const match: Match = {
     id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
     orderId,
+    shopId,
     matchedPerson: person,
     timestamp: Date.now(),
     chatMessages: [
@@ -141,6 +197,7 @@ export async function createMatch(orderId: string): Promise<Match> {
         timestamp: Date.now(),
       },
     ],
+    commonInterests,
   };
 
   matches.unshift(match);
@@ -174,11 +231,11 @@ const REPLY_MESSAGES = [
   "Oh cool! Have you tried the seasonal menu here?",
   "I love that! Do you come here often?",
   "Good taste! What else do you like to drink?",
-  "Interesting! I'm more of a tea person actually, but today I'm in the mood for coffee.",
-  "That's awesome! This place has the best atmosphere, don't you think?",
-  "Love it here! The baristas really know what they're doing.",
+  "This place has the best atmosphere, don't you think?",
   "So what do you do when you're not grabbing coffee?",
-  "Ha, same! Nothing beats a good cup of coffee to start the day.",
+  "Ha, same! Nothing beats a good cup of coffee.",
+  "We should try the other coffee shops around here too!",
+  "That's awesome! Bengaluru has such a great coffee scene.",
 ];
 
 export async function getAutoReply(): Promise<string> {
@@ -186,5 +243,5 @@ export async function getAutoReply(): Promise<string> {
 }
 
 export async function clearAllData(): Promise<void> {
-  await AsyncStorage.multiRemove([KEYS.PROFILE, KEYS.ORDERS, KEYS.MATCHES, KEYS.MESSAGES]);
+  await AsyncStorage.multiRemove([KEYS.PROFILE, KEYS.ORDERS, KEYS.MATCHES, KEYS.MESSAGES, KEYS.AUTH]);
 }
