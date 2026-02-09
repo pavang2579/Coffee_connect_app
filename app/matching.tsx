@@ -21,7 +21,7 @@ import Avatar from '@/components/Avatar';
 
 export default function MatchingScreen() {
   const insets = useSafeAreaInsets();
-  const { orderId, drinkName } = useLocalSearchParams<{ orderId: string; drinkName: string }>();
+  const { orderId, drinkName, shopId } = useLocalSearchParams<{ orderId: string; drinkName: string; shopId?: string }>();
   const { findMatch } = useApp();
   const [phase, setPhase] = useState<'searching' | 'found' | 'revealed'>('searching');
   const [matchData, setMatchData] = useState<{ name: string; bio: string; favoriteOrder: string; avatar: string } | null>(null);
@@ -52,7 +52,7 @@ export default function MatchingScreen() {
 
     const timer = setTimeout(async () => {
       if (!orderId) return;
-      const match = await findMatch(orderId);
+      const match = await findMatch(orderId, shopId);
       setMatchData(match.matchedPerson);
       setMatchId(match.id);
       setPhase('found');

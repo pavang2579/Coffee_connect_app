@@ -16,10 +16,14 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="auth" />
+      <Stack.Screen name="verify" />
       <Stack.Screen name="onboarding" />
+      <Stack.Screen name="(tabs)" />
       <Stack.Screen name="order" />
       <Stack.Screen name="matching" options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="user-profile/[id]" options={{ animation: 'slide_from_right' }} />
     </Stack>
   );
 }

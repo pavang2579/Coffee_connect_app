@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -15,6 +15,7 @@ type Category = 'hot' | 'cold' | 'specialty';
 export default function OrderScreen() {
   const insets = useSafeAreaInsets();
   const { placeOrder } = useApp();
+  const { shopId, shopName } = useLocalSearchParams<{ shopId?: string; shopName?: string }>();
   const [selectedDrink, setSelectedDrink] = useState<MenuItem | null>(null);
   const [selectedSize, setSelectedSize] = useState('medium');
   const [selectedExtras, setSelectedExtras] = useState<string[]>([]);
@@ -55,10 +56,11 @@ export default function OrderScreen() {
       extras: selectedExtras,
       status: 'pending' as const,
       createdAt: Date.now(),
+      shopId: shopId || undefined,
     };
 
     await placeOrder(order);
-    router.replace({ pathname: '/matching', params: { orderId: order.id, drinkName: selectedDrink.name } });
+    router.replace({ pathname: '/matching', params: { orderId: order.id, drinkName: selectedDrink.name, shopId: shopId || '' } });
   };
 
   const categories: { id: Category; label: string; icon: string }[] = [
@@ -73,7 +75,7 @@ export default function OrderScreen() {
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={22} color={Colors.text} />
         </Pressable>
-        <Text style={styles.headerTitle}>Order Coffee</Text>
+        <Text style={styles.headerTitle}>{shopName || 'Order Coffee'}</Text>
         <View style={styles.backBtn} />
       </View>
 
