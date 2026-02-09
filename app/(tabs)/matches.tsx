@@ -13,7 +13,7 @@ import { BENGALURU_COFFEE_SHOPS } from '@/lib/coffee-shops';
 
 function MatchItem({ match, index }: { match: Match; index: number }) {
   const shop = match.shopId ? BENGALURU_COFFEE_SHOPS.find(s => s.id === match.shopId) : null;
-  const lastMsg = match.chatMessages[match.chatMessages.length - 1];
+  const lastMsg = match.chatMessages?.length > 0 ? match.chatMessages[match.chatMessages.length - 1] : null;
   const timeAgo = getTimeAgo(match.timestamp);
 
   return (

@@ -47,7 +47,7 @@ export default function ChatScreen() {
     );
   }
 
-  const reversedMessages = [...match.chatMessages].reverse();
+  const reversedMessages = [...(match.chatMessages || [])].reverse();
 
   const renderMessage = ({ item }: { item: ChatMessage }) => {
     const isMe = item.sender === 'me';
