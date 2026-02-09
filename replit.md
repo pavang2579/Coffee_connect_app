@@ -1,34 +1,62 @@
 # BrewMeet - Coffee Queue Social App
 
 ## Overview
-BrewMeet is a mobile app where people can pre-order coffee and get matched with others in the queue. Users can chat while waiting for their coffee, making the coffee shop experience more social.
+BrewMeet is a mobile app where people can pre-order coffee and get matched with others in the queue. Users can chat while waiting for their coffee, making the coffee shop experience more social. Focused on Bengaluru coffee shops.
 
 ## Architecture
-- **Frontend**: Expo Router with React Native, file-based routing
-- **Backend**: Express server on port 5000 (landing page + API)
+- **Frontend**: Expo Router with React Native, file-based routing, tab navigation
+- **Backend**: Express server on port 5000 (landing page + API + Gemini AI integration)
 - **State**: AsyncStorage for local persistence, React Context for shared state
+- **AI**: Gemini API for profile enrichment (conversation starters, matching tags, personality summary)
 - **Font**: Nunito (Google Fonts)
+- **Maps**: react-native-maps@1.18.0 with platform-specific components (NativeMap.tsx / NativeMap.web.tsx)
 
 ## Key Features
-- Profile setup (name, bio, favorite order)
-- Coffee pre-ordering with drink menu (hot, cold, specialty)
-- Size and extras customization
-- Queue matching animation
-- In-app chat with matched users
-- Match history on home screen
+- Phone authentication (simulated OTP for Expo Go compatibility)
+- Multi-step onboarding (name, bio, interests selection, optional photo)
+- Coffee shop discovery: 12 Bengaluru locations with map view (native) and sortable list view
+- Coffee pre-ordering with drink menu (hot, cold, specialty), sizes, and extras
+- Interest-based matching with animated matching screen
+- In-app chat with auto-reply simulation
+- AI-enriched profile insights via Gemini API
+- User profile viewer with common/unique interests and chat navigation
 
 ## Project Structure
-- `app/` - Screens (index, onboarding, order, matching, chat/[id])
-- `components/` - Reusable UI (Avatar, DrinkCard, MatchCard, ErrorBoundary)
-- `lib/` - Business logic (app-context, storage, coffee-menu, query-client)
+- `app/` - Screens (index, auth, verify, onboarding, order, matching, chat/[id], user-profile/[id])
+- `app/(tabs)/` - Tab screens (explore, matches, profile)
+- `components/` - Reusable UI (Avatar, DrinkCard, NativeMap, ErrorBoundary, KeyboardAwareScrollViewCompat)
+- `lib/` - Business logic (app-context, storage, coffee-menu, coffee-shops, interests, query-client)
 - `constants/` - Theme colors
-- `server/` - Express backend
+- `server/` - Express backend (routes.ts, gemini.ts)
+
+## Navigation Flow
+1. `/` (index) - Routing: redirects based on auth/profile state
+2. `/auth` - Phone number entry (+91 country code)
+3. `/verify` - 6-digit OTP (any code works for demo)
+4. `/onboarding` - 4 steps: name, bio+order, interests (2-8), photo
+5. `/(tabs)/explore` - Coffee shop discovery with map/list toggle
+6. `/(tabs)/matches` - Match history with chat access
+7. `/(tabs)/profile` - Profile with AI insights
+8. `/order` - Drink selection and ordering
+9. `/matching` - Animated match finding
+10. `/chat/[id]` - Chat with matched user
+11. `/user-profile/[id]` - View matched user's profile
+
+## Technical Notes
+- Platform-specific map component: `NativeMap.tsx` (native maps) / `NativeMap.web.tsx` (fallback text)
+- Web compatibility: Layout animations disabled on web, platform checks for haptics
+- Defensive optional chaining on chatMessages arrays
+- Gemini API endpoint: POST /api/enrich-profile
 
 ## Recent Changes
-- 2026-02-09: Initial build of BrewMeet app
-  - Created profile onboarding flow
-  - Built coffee menu with categories, sizes, and extras
-  - Implemented matching animation screen
-  - Built chat interface with auto-reply simulation
-  - Set up warm terracotta/cream color theme
-  - Generated custom app icons
+- 2026-02-09: Full BrewMeet app build
+  - Phone auth + OTP verification flow
+  - 4-step onboarding with interests and photo
+  - 12 Bengaluru coffee shop locations with map/list discovery
+  - Tab navigation (Explore, Matches, Profile)
+  - Interest-based matching with animated transitions
+  - Chat interface with auto-reply simulation
+  - AI profile enrichment via Gemini API
+  - Platform-specific NativeMap components for web compatibility
+  - Warm terracotta/cream color theme with Nunito font
+  - Custom app icons
