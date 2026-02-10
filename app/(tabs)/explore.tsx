@@ -46,7 +46,7 @@ function ShopCard({ shop, index }: { shop: CoffeeShop; index: number }) {
             <View style={styles.activeDot} />
             <Text style={styles.activeUsersText}>{shop.activeUsers}</Text>
           </View>
-          <Text style={styles.priceText}>{'$'.repeat(shop.priceLevel)}</Text>
+          <Text style={styles.priceText}>{'₹'.repeat(shop.priceLevel)}</Text>
         </View>
       </Pressable>
     </Animated.View>

@@ -157,7 +157,7 @@ export default function OrderScreen() {
                     styles.sizePrice,
                     selectedSize === size.id && styles.sizePriceActive,
                   ]}>
-                    ${(selectedDrink.price * size.multiplier).toFixed(2)}
+                    ₹{(selectedDrink.price * size.multiplier).toFixed(0)}
                   </Text>
                 </Pressable>
               ))}
@@ -180,7 +180,7 @@ export default function OrderScreen() {
                       {extra.name}
                     </Text>
                     <Text style={[styles.extraPrice, isSelected && styles.extraPriceActive]}>
-                      +${extra.price.toFixed(2)}
+                      +₹{extra.price.toFixed(0)}
                     </Text>
                   </Pressable>
                 );
@@ -197,7 +197,7 @@ export default function OrderScreen() {
         >
           <View style={styles.bottomInfo}>
             <Text style={styles.bottomDrink}>{selectedDrink.name}</Text>
-            <Text style={styles.bottomPrice}>${totalPrice.toFixed(2)}</Text>
+            <Text style={styles.bottomPrice}>₹{totalPrice.toFixed(0)}</Text>
           </View>
           <Pressable
             onPress={handleOrder}

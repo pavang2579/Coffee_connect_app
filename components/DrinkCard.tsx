@@ -35,7 +35,7 @@ export default function DrinkCard({ item, selected, onPress }: DrinkCardProps) {
         {item.description}
       </Text>
       <Text style={[styles.price, selected && styles.priceSelected]}>
-        ${item.price.toFixed(2)}
+        ₹{item.price.toFixed(0)}
       </Text>
       {selected && (
         <View style={styles.checkmark}>
