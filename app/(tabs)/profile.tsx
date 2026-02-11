@@ -13,7 +13,7 @@ import { apiRequest } from '@/lib/query-client';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, saveProfile, matches, logout } = useApp();
+  const { profile, saveProfile, matches, aiCredits, logout } = useApp();
   const [isEnriching, setIsEnriching] = useState(false);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
 
@@ -90,6 +90,33 @@ export default function ProfileScreen() {
               <Text style={styles.statLabel}>Interests</Text>
             </View>
           </View>
+        </Animated.View>
+
+        <Animated.View entering={Platform.OS !== 'web' ? FadeInDown.delay(150).springify() : undefined}>
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push('/ai-studio');
+            }}
+            style={({ pressed }) => [
+              styles.aiStudioCard,
+              pressed && styles.aiStudioCardPressed,
+            ]}
+          >
+            <View style={styles.aiStudioLeft}>
+              <View style={styles.aiStudioIcon}>
+                <Ionicons name="sparkles" size={22} color="#F5A623" />
+              </View>
+              <View>
+                <Text style={styles.aiStudioTitle}>AI Studio</Text>
+                <Text style={styles.aiStudioSub}>Create images & videos with AI</Text>
+              </View>
+            </View>
+            <View style={styles.aiCreditBadge}>
+              <Text style={styles.aiCreditBadgeNum}>{aiCredits.balance}</Text>
+              <Ionicons name="sparkles" size={12} color="#C48A1A" />
+            </View>
+          </Pressable>
         </Animated.View>
 
         <Animated.View entering={Platform.OS !== 'web' ? FadeInDown.delay(200).springify() : undefined}>
@@ -436,5 +463,56 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_600SemiBold',
     fontSize: 14,
     color: Colors.primary,
+  },
+  aiStudioCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#2C1810',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 20,
+  },
+  aiStudioCardPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
+  },
+  aiStudioLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  aiStudioIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: 'rgba(245, 166, 35, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aiStudioTitle: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 16,
+    color: '#FFFFFF',
+    marginBottom: 1,
+  },
+  aiStudioSub: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.6)',
+  },
+  aiCreditBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFF8E7',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+  },
+  aiCreditBadgeNum: {
+    fontFamily: 'Nunito_800ExtraBold',
+    fontSize: 16,
+    color: '#C48A1A',
   },
 });

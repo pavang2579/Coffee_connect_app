@@ -18,14 +18,16 @@ import Animated, {
 import Colors from '@/constants/colors';
 import { useApp } from '@/lib/app-context';
 import Avatar from '@/components/Avatar';
+import { CREDITS_PER_ORDER } from '@/lib/storage';
 
 export default function MatchingScreen() {
   const insets = useSafeAreaInsets();
   const { orderId, drinkName, shopId } = useLocalSearchParams<{ orderId: string; drinkName: string; shopId?: string }>();
-  const { findMatch } = useApp();
+  const { findMatch, earnAICredits } = useApp();
   const [phase, setPhase] = useState<'searching' | 'found' | 'revealed'>('searching');
   const [matchData, setMatchData] = useState<{ name: string; bio: string; favoriteOrder: string; avatar: string } | null>(null);
   const [matchId, setMatchId] = useState<string>('');
+  const [creditsEarned, setCreditsEarned] = useState(false);
 
   const pulseScale = useSharedValue(1);
   const searchRotation = useSharedValue(0);
@@ -56,6 +58,9 @@ export default function MatchingScreen() {
       setMatchData(match.matchedPerson);
       setMatchId(match.id);
       setPhase('found');
+
+      await earnAICredits(CREDITS_PER_ORDER, `Coffee order: ${drinkName || 'Coffee'}`);
+      setCreditsEarned(true);
 
       if (Platform.OS !== 'web') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -128,6 +133,12 @@ export default function MatchingScreen() {
             </View>
             <Text style={styles.matchTitle}>Match Found!</Text>
             <Text style={styles.matchName}>{matchData.name}</Text>
+            {creditsEarned && (
+              <View style={styles.creditBadge}>
+                <Ionicons name="sparkles" size={14} color="#F5A623" />
+                <Text style={styles.creditBadgeText}>+{CREDITS_PER_ORDER} AI Credits Earned</Text>
+              </View>
+            )}
           </Animated.View>
         )}
 
@@ -270,5 +281,22 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_400Regular',
     fontSize: 12,
     color: Colors.textMuted,
+  },
+  creditBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#FFF8E7',
+    borderWidth: 1,
+    borderColor: '#F5D68E',
+  },
+  creditBadgeText: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 13,
+    color: '#C48A1A',
   },
 });

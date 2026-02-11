@@ -82,3 +82,42 @@ function getDefaultEnrichment(): ProfileEnrichment {
     coffeeMeetupStyle: "Warm, casual conversations over a good cup",
   };
 }
+
+export async function generateAIImage(type: string, prompt: string, userName: string): Promise<{ description: string; imagePrompt: string }> {
+  try {
+    const contextMap: Record<string, string> = {
+      profile_pic: `Create a vivid artistic description for a profile avatar image. The user "${userName}" wants: "${prompt}". Describe a stylized, artistic portrait or avatar - NOT a photograph. Think anime, illustration, or digital art style.`,
+      coffee_art: `Create a vivid artistic description for coffee latte art or coffee-themed artwork. The user wants: "${prompt}". Describe beautiful coffee art, latte art patterns, or coffee-themed illustrations.`,
+      memory: `Create a vivid artistic description for a memory/moment captured at a coffee meetup. The user wants: "${prompt}". Describe a warm, nostalgic scene of people connecting over coffee in Bengaluru.`,
+      meetup_highlight: `Create a vivid artistic description for a meetup highlight video thumbnail. The user wants: "${prompt}". Describe an energetic, social scene of people meeting at a trendy Bengaluru coffee shop.`,
+      reel: `Create a vivid artistic description for a short social media reel thumbnail. The user wants: "${prompt}". Describe a vibrant, shareable moment from a coffee meetup.`,
+    };
+
+    const systemPrompt = contextMap[type] || contextMap['coffee_art'];
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "object",
+          properties: {
+            description: { type: "string" },
+            imagePrompt: { type: "string" },
+          },
+          required: ["description", "imagePrompt"],
+        },
+      },
+      contents: `${systemPrompt}\n\nReturn a JSON with:\n1. "description" - a 1-2 sentence description of what the image would look like\n2. "imagePrompt" - a detailed image generation prompt (50-100 words) that could be used with an AI image generator`,
+    });
+
+    const rawJson = response.text;
+    if (rawJson) {
+      return JSON.parse(rawJson);
+    }
+    return { description: "A beautiful coffee-themed artwork", imagePrompt: prompt };
+  } catch (error) {
+    console.error("AI image generation error:", error);
+    return { description: "A beautiful coffee-themed artwork", imagePrompt: prompt };
+  }
+}
