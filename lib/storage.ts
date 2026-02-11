@@ -6,6 +6,8 @@ const KEYS = {
   MATCHES: 'brewmeet_matches',
   MESSAGES: 'brewmeet_messages',
   AUTH: 'brewmeet_auth',
+  AI_CREDITS: 'brewmeet_ai_credits',
+  AI_GALLERY: 'brewmeet_ai_gallery',
 };
 
 export interface AuthData {
@@ -242,6 +244,99 @@ export async function getAutoReply(): Promise<string> {
   return REPLY_MESSAGES[Math.floor(Math.random() * REPLY_MESSAGES.length)];
 }
 
+export interface AICreditsData {
+  balance: number;
+  totalEarned: number;
+  totalSpent: number;
+  history: CreditTransaction[];
+}
+
+export interface CreditTransaction {
+  id: string;
+  type: 'earned' | 'spent';
+  amount: number;
+  reason: string;
+  timestamp: number;
+}
+
+export type AIGenType = 'profile_pic' | 'coffee_art' | 'memory' | 'meetup_highlight' | 'reel';
+
+export interface AIGenItem {
+  id: string;
+  type: AIGenType;
+  prompt: string;
+  imageUrl: string;
+  createdAt: number;
+  creditCost: number;
+}
+
+export const AI_GEN_COSTS: Record<AIGenType, number> = {
+  profile_pic: 3,
+  coffee_art: 2,
+  memory: 2,
+  meetup_highlight: 5,
+  reel: 5,
+};
+
+export const AI_GEN_LABELS: Record<AIGenType, string> = {
+  profile_pic: 'Profile Picture',
+  coffee_art: 'Coffee Art',
+  memory: 'Memory',
+  meetup_highlight: 'Meetup Highlight',
+  reel: 'Reel',
+};
+
+export const CREDITS_PER_ORDER = 3;
+
+export async function getAICredits(): Promise<AICreditsData> {
+  const data = await AsyncStorage.getItem(KEYS.AI_CREDITS);
+  return data ? JSON.parse(data) : { balance: 0, totalEarned: 0, totalSpent: 0, history: [] };
+}
+
+export async function earnCredits(amount: number, reason: string): Promise<AICreditsData> {
+  const credits = await getAICredits();
+  const tx: CreditTransaction = {
+    id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+    type: 'earned',
+    amount,
+    reason,
+    timestamp: Date.now(),
+  };
+  credits.balance += amount;
+  credits.totalEarned += amount;
+  credits.history.unshift(tx);
+  await AsyncStorage.setItem(KEYS.AI_CREDITS, JSON.stringify(credits));
+  return credits;
+}
+
+export async function spendCredits(amount: number, reason: string): Promise<AICreditsData> {
+  const credits = await getAICredits();
+  if (credits.balance < amount) throw new Error('Not enough credits');
+  const tx: CreditTransaction = {
+    id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+    type: 'spent',
+    amount,
+    reason,
+    timestamp: Date.now(),
+  };
+  credits.balance -= amount;
+  credits.totalSpent += amount;
+  credits.history.unshift(tx);
+  await AsyncStorage.setItem(KEYS.AI_CREDITS, JSON.stringify(credits));
+  return credits;
+}
+
+export async function getAIGallery(): Promise<AIGenItem[]> {
+  const data = await AsyncStorage.getItem(KEYS.AI_GALLERY);
+  return data ? JSON.parse(data) : [];
+}
+
+export async function saveAIGenItem(item: AIGenItem): Promise<void> {
+  const gallery = await getAIGallery();
+  gallery.unshift(item);
+  await AsyncStorage.setItem(KEYS.AI_GALLERY, JSON.stringify(gallery));
+}
+
 export async function clearAllData(): Promise<void> {
-  await AsyncStorage.multiRemove([KEYS.PROFILE, KEYS.ORDERS, KEYS.MATCHES, KEYS.MESSAGES, KEYS.AUTH]);
+  await AsyncStorage.multiRemove([KEYS.PROFILE, KEYS.ORDERS, KEYS.MATCHES, KEYS.MESSAGES, KEYS.AUTH, KEYS.AI_CREDITS, KEYS.AI_GALLERY]);
 }
