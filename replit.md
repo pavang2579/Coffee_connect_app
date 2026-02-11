@@ -15,14 +15,16 @@ BrewMeet is a mobile app where people can pre-order coffee and get matched with 
 - Phone authentication (simulated OTP for Expo Go compatibility)
 - Multi-step onboarding (name, bio, interests selection, optional photo)
 - Coffee shop discovery: 12 Bengaluru locations with map view (native) and sortable list view
-- Coffee pre-ordering with drink menu (hot, cold, specialty), sizes, and extras
+- Coffee pre-ordering with drink menu (hot, cold, specialty), sizes, and extras (INR pricing)
 - Interest-based matching with animated matching screen
 - In-app chat with auto-reply simulation
 - AI-enriched profile insights via Gemini API
 - User profile viewer with common/unique interests and chat navigation
+- AI Credits system: earn 3 credits per coffee order, spend on AI-generated content
+- AI Studio: generate images (profile pics, coffee art, memories) and videos (meetup highlights, reels) using Gemini AI
 
 ## Project Structure
-- `app/` - Screens (index, auth, verify, onboarding, order, matching, chat/[id], user-profile/[id])
+- `app/` - Screens (index, auth, verify, onboarding, order, matching, chat/[id], user-profile/[id], ai-studio)
 - `app/(tabs)/` - Tab screens (explore, matches, profile)
 - `components/` - Reusable UI (Avatar, DrinkCard, NativeMap, ErrorBoundary, KeyboardAwareScrollViewCompat)
 - `lib/` - Business logic (app-context, storage, coffee-menu, coffee-shops, interests, query-client)
@@ -47,8 +49,18 @@ BrewMeet is a mobile app where people can pre-order coffee and get matched with 
 - Web compatibility: Layout animations disabled on web, platform checks for haptics
 - Defensive optional chaining on chatMessages arrays
 - Gemini API endpoint: POST /api/enrich-profile
+- Gemini API endpoint: POST /api/ai-generate
 
 ## Recent Changes
+- 2026-02-11: AI Credits & AI Studio feature
+  - AI Credits system: earn 3 credits per coffee order
+  - Credit costs: profile_pic (3), coffee_art (2), memory (2), meetup_highlight (5), reel (5)
+  - AI Studio screen with image/video generation options
+  - Gallery for viewing previously generated content
+  - Credits earned badge on matching screen
+  - AI Studio card on profile tab with credit balance
+  - Credits only deducted after successful generation
+  - Gemini-powered image prompt generation via /api/ai-generate
 - 2026-02-09: Full BrewMeet app build
   - Phone auth + OTP verification flow
   - 4-step onboarding with interests and photo
