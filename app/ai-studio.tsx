@@ -98,14 +98,14 @@ export default function AIStudioScreen() {
     const cost = AI_GEN_COSTS[selectedType];
 
     try {
-      await spendAICredits(cost, `${AI_GEN_LABELS[selectedType]}: ${prompt.trim()}`);
-
       const res = await apiRequest('POST', '/api/ai-generate', {
         type: selectedType,
         prompt: prompt.trim(),
         userName: profile?.name || 'User',
       });
       const data = await res.json();
+
+      await spendAICredits(cost, `${AI_GEN_LABELS[selectedType]}: ${prompt.trim()}`);
 
       setGeneratedResult({ description: data.description, imageUrl: data.imageUrl });
 
