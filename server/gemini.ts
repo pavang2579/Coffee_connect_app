@@ -114,7 +114,9 @@ export async function generateAIImageReal(type: string, prompt: string, userName
     const rawJson = response.text;
     if (rawJson) {
       const data = JSON.parse(rawJson);
-      const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(data.imagePrompt)}?width=512&height=512&nologo=true&seed=${Date.now() % 100000}`;
+      const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(data.imagePrompt)}?width=1024&height=1024&nologo=true&seed=${Date.now() % 100000}`;
+
+      console.log(`Generated AI Image URL for ${userName}: ${pollinationsUrl}`);
 
       return {
         description: data.description,

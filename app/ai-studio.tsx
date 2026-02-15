@@ -278,7 +278,20 @@ export default function AIStudioScreen() {
 
             {generatedResult && (
               <Animated.View entering={Platform.OS !== 'web' ? FadeInDown.springify() : undefined} style={styles.resultCard}>
-                <Image source={{ uri: generatedResult.imageUrl }} style={styles.resultImage} />
+                <View style={styles.resultImageContainer}>
+                  <Image 
+                    source={{ uri: generatedResult.imageUrl }} 
+                    style={styles.resultImage}
+                    onLoadStart={() => console.log('Image loading started:', generatedResult.imageUrl)}
+                    onLoad={() => console.log('Image loaded successfully')}
+                    onError={(e) => console.error('Image load error:', e.nativeEvent.error)}
+                  />
+                  {isGenerating && (
+                    <View style={styles.imageOverlayLoading}>
+                      <ActivityIndicator size="large" color={Colors.primary} />
+                    </View>
+                  )}
+                </View>
                 <Text style={styles.resultDesc}>{generatedResult.description}</Text>
                 <Pressable
                   onPress={() => {
@@ -601,10 +614,21 @@ const styles = StyleSheet.create({
     borderColor: Colors.cardBorder,
     marginTop: 4,
   },
-  resultImage: {
+  resultImageContainer: {
     width: '100%',
     aspectRatio: 1,
-    backgroundColor: Colors.warm,
+    backgroundColor: '#F5E6D3',
+    position: 'relative',
+  },
+  resultImage: {
+    width: '100%',
+    height: '100%',
+  },
+  imageOverlayLoading: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(245, 230, 211, 0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   resultDesc: {
     fontFamily: 'Nunito_400Regular',
