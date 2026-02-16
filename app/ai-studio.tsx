@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Colors from '@/constants/colors';
 import { useApp } from '@/lib/app-context';
@@ -16,12 +17,13 @@ interface GenOption {
   iconSet: 'ionicons' | 'material';
   desc: string;
   gradient: string[];
+  isMemoryAgent?: boolean;
 }
 
 const GEN_OPTIONS: GenOption[] = [
   { type: 'profile_pic', icon: 'person-circle', iconSet: 'ionicons', desc: 'AI avatar for your profile', gradient: ['#C45E3A', '#E8845C'] },
   { type: 'coffee_art', icon: 'cafe', iconSet: 'ionicons', desc: 'Latte art & coffee designs', gradient: ['#8B5E3C', '#D4A76A'] },
-  { type: 'memory', icon: 'camera', iconSet: 'ionicons', desc: 'Coffee meetup memories', gradient: ['#E6A96F', '#F5D0A9'] },
+  { type: 'memory', icon: 'camera', iconSet: 'ionicons', desc: 'Upload photo + AI creates the vibe', gradient: ['#E6A96F', '#F5D0A9'], isMemoryAgent: true },
   { type: 'meetup_highlight', icon: 'movie-open', iconSet: 'material', desc: 'Meetup highlight clips', gradient: ['#7B1FA2', '#CE93D8'] },
   { type: 'reel', icon: 'play-circle', iconSet: 'ionicons', desc: 'Short social reels', gradient: ['#1976D2', '#64B5F6'] },
 ];
@@ -48,6 +50,12 @@ function GenOptionCard({ option, onPress, disabled }: { option: GenOption; onPre
       <View style={styles.genTextCol}>
         <Text style={styles.genTitle}>{AI_GEN_LABELS[option.type]}</Text>
         <Text style={styles.genDesc}>{option.desc}</Text>
+        {option.isMemoryAgent && (
+          <View style={styles.agentBadge}>
+            <Ionicons name="sparkles" size={10} color="#7B1FA2" />
+            <Text style={styles.agentBadgeText}>Memory Agent</Text>
+          </View>
+        )}
       </View>
       <View style={styles.genCostBadge}>
         <Ionicons name="sparkles" size={12} color="#C48A1A" />
@@ -72,7 +80,10 @@ export default function AIStudioScreen() {
   const insets = useSafeAreaInsets();
   const { aiCredits, aiGallery, spendAICredits, addToGallery, profile } = useApp();
   const [selectedType, setSelectedType] = useState<AIGenType | null>(null);
+  const [isMemoryMode, setIsMemoryMode] = useState(false);
   const [prompt, setPrompt] = useState('');
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [uploadedImageBase64, setUploadedImageBase64] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedResult, setGeneratedResult] = useState<{ description: string; imageUrl: string } | null>(null);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
@@ -85,28 +96,70 @@ export default function AIStudioScreen() {
       Alert.alert('Not Enough Credits', `You need ${cost} credits for this. Order more coffee to earn credits!`);
       return;
     }
+    const option = GEN_OPTIONS.find(o => o.type === type);
     setSelectedType(type);
+    setIsMemoryMode(!!option?.isMemoryAgent);
     setPrompt('');
+    setUploadedImage(null);
+    setUploadedImageBase64(null);
     setGeneratedResult(null);
+  };
+
+  const handlePickImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        setUploadedImage(result.assets[0].uri);
+        setUploadedImageBase64(result.assets[0].base64 || null);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+    } catch (err) {
+      console.error('Image picker error:', err);
+      Alert.alert('Error', 'Could not open photo library');
+    }
   };
 
   const handleGenerate = async () => {
     if (!selectedType || !prompt.trim() || isGenerating) return;
+    if (isMemoryMode && !uploadedImageBase64) {
+      Alert.alert('Upload a Photo', 'Please upload a photo from your meetup first');
+      return;
+    }
     setIsGenerating(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     const cost = AI_GEN_COSTS[selectedType];
 
     try {
-      const res = await apiRequest('POST', '/api/ai-generate', {
-        type: selectedType,
-        prompt: prompt.trim(),
-        userName: profile?.name || 'User',
-      });
-      const data = await res.json();
+      let data;
+      if (isMemoryMode && uploadedImageBase64) {
+        const res = await apiRequest('POST', '/api/memory-agent', {
+          imageBase64: uploadedImageBase64,
+          description: prompt.trim(),
+          userName: profile?.name || 'User',
+        });
+        data = await res.json();
+      } else {
+        const res = await apiRequest('POST', '/api/ai-generate', {
+          type: selectedType,
+          prompt: prompt.trim(),
+          userName: profile?.name || 'User',
+        });
+        data = await res.json();
+      }
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
 
       await spendAICredits(cost, `${AI_GEN_LABELS[selectedType]}: ${prompt.trim()}`);
-
       setGeneratedResult({ description: data.description, imageUrl: data.imageUrl });
 
       const genItem = {
@@ -118,7 +171,6 @@ export default function AIStudioScreen() {
         creditCost: cost,
       };
       await addToGallery(genItem);
-
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
       console.error('AI generation failed:', err);
@@ -131,7 +183,10 @@ export default function AIStudioScreen() {
   const handleBack = () => {
     if (selectedType && !isGenerating) {
       setSelectedType(null);
+      setIsMemoryMode(false);
       setPrompt('');
+      setUploadedImage(null);
+      setUploadedImageBase64(null);
       setGeneratedResult(null);
     } else {
       router.back();
@@ -141,7 +196,7 @@ export default function AIStudioScreen() {
   const PROMPT_HINTS: Record<AIGenType, string> = {
     profile_pic: 'e.g., "A warm coffee lover with curly hair"',
     coffee_art: 'e.g., "Leaf pattern latte art on a rainy day"',
-    memory: 'e.g., "Friends laughing at Third Wave Coffee"',
+    memory: 'e.g., "Had the best chai latte with Rahul at Third Wave"',
     meetup_highlight: 'e.g., "Lively evening meetup at a rooftop cafe"',
     reel: 'e.g., "Quick cuts of the best coffee moments"',
   };
@@ -149,7 +204,7 @@ export default function AIStudioScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <View style={styles.header}>
-        <Pressable onPress={handleBack} style={styles.backBtn}>
+        <Pressable onPress={handleBack} style={styles.backBtn} testID="ai-studio-back">
           <Ionicons name="arrow-back" size={22} color={Colors.text} />
         </Pressable>
         <Text style={styles.headerTitle}>AI Studio</Text>
@@ -237,9 +292,48 @@ export default function AIStudioScreen() {
                   <Text style={styles.promptCostText}>{AI_GEN_COSTS[selectedType]} credits</Text>
                 </View>
               </View>
+              {isMemoryMode && (
+                <View style={styles.memoryAgentTag}>
+                  <Ionicons name="sparkles" size={13} color="#7B1FA2" />
+                  <Text style={styles.memoryAgentTagText}>Memory Agent will analyze your photo and create the vibe</Text>
+                </View>
+              )}
             </View>
 
-            <Text style={styles.promptLabel}>Describe what you want</Text>
+            {isMemoryMode && (
+              <View style={styles.uploadSection}>
+                <Pressable
+                  onPress={handlePickImage}
+                  disabled={isGenerating || !!generatedResult}
+                  style={[styles.uploadArea, uploadedImage && styles.uploadAreaWithImage]}
+                >
+                  {uploadedImage ? (
+                    <Image source={{ uri: uploadedImage }} style={styles.uploadedPreview} />
+                  ) : (
+                    <View style={styles.uploadPlaceholder}>
+                      <View style={styles.uploadIconCircle}>
+                        <Ionicons name="image" size={32} color={Colors.primary} />
+                      </View>
+                      <Text style={styles.uploadText}>Tap to upload your meetup photo</Text>
+                      <Text style={styles.uploadSubtext}>The AI will analyze it to capture the vibe</Text>
+                    </View>
+                  )}
+                </Pressable>
+                {uploadedImage && !generatedResult && (
+                  <Pressable
+                    onPress={() => { setUploadedImage(null); setUploadedImageBase64(null); }}
+                    style={styles.removePhotoBtn}
+                  >
+                    <Ionicons name="close-circle" size={16} color={Colors.textMuted} />
+                    <Text style={styles.removePhotoText}>Remove photo</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
+
+            <Text style={styles.promptLabel}>
+              {isMemoryMode ? 'Describe the vibe and who you met' : 'Describe what you want'}
+            </Text>
             <TextInput
               style={styles.promptInput}
               placeholder={PROMPT_HINTS[selectedType]}
@@ -255,22 +349,27 @@ export default function AIStudioScreen() {
             {!generatedResult && (
               <Pressable
                 onPress={handleGenerate}
-                disabled={!prompt.trim() || isGenerating}
+                disabled={!prompt.trim() || isGenerating || (isMemoryMode && !uploadedImageBase64)}
                 style={({ pressed }) => [
                   styles.generateBtn,
                   pressed && styles.generateBtnPressed,
-                  (!prompt.trim() || isGenerating) && styles.generateBtnDisabled,
+                  (!prompt.trim() || isGenerating || (isMemoryMode && !uploadedImageBase64)) && styles.generateBtnDisabled,
                 ]}
+                testID="generate-btn"
               >
                 {isGenerating ? (
                   <View style={styles.genLoadingRow}>
                     <ActivityIndicator size="small" color="#FFFFFF" />
-                    <Text style={styles.generateBtnText}>Creating your {selectedType === 'meetup_highlight' || selectedType === 'reel' ? 'video' : 'image'}...</Text>
+                    <Text style={styles.generateBtnText}>
+                      {isMemoryMode ? 'Agent analyzing your memory...' : 'Creating...'}
+                    </Text>
                   </View>
                 ) : (
                   <>
                     <Ionicons name="sparkles" size={18} color="#FFFFFF" />
-                    <Text style={styles.generateBtnText}>Generate</Text>
+                    <Text style={styles.generateBtnText}>
+                      {isMemoryMode ? 'Create Memory Art' : 'Generate'}
+                    </Text>
                   </>
                 )}
               </Pressable>
@@ -278,25 +377,15 @@ export default function AIStudioScreen() {
 
             {generatedResult && (
               <Animated.View entering={Platform.OS !== 'web' ? FadeInDown.springify() : undefined} style={styles.resultCard}>
-                <View style={styles.resultImageContainer}>
-                  <Image 
-                    source={{ uri: generatedResult.imageUrl }} 
-                    style={styles.resultImage}
-                    onLoadStart={() => console.log('Image loading started:', generatedResult.imageUrl)}
-                    onLoad={() => console.log('Image loaded successfully')}
-                    onError={(e) => console.error('Image load error:', e.nativeEvent.error)}
-                  />
-                  {isGenerating && (
-                    <View style={styles.imageOverlayLoading}>
-                      <ActivityIndicator size="large" color={Colors.primary} />
-                    </View>
-                  )}
-                </View>
+                <Image source={{ uri: generatedResult.imageUrl }} style={styles.resultImage} />
                 <Text style={styles.resultDesc}>{generatedResult.description}</Text>
                 <Pressable
                   onPress={() => {
                     setSelectedType(null);
+                    setIsMemoryMode(false);
                     setPrompt('');
+                    setUploadedImage(null);
+                    setUploadedImageBase64(null);
                     setGeneratedResult(null);
                   }}
                   style={styles.createAnotherBtn}
@@ -476,6 +565,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textSecondary,
   },
+  agentBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    marginTop: 4,
+    backgroundColor: '#F3E5F5',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  agentBadgeText: {
+    fontFamily: 'Nunito_600SemiBold',
+    fontSize: 10,
+    color: '#7B1FA2',
+  },
   genCostBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -554,6 +659,80 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#C48A1A',
   },
+  memoryAgentTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+    backgroundColor: '#F3E5F5',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E1BEE7',
+  },
+  memoryAgentTagText: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 12,
+    color: '#6A1B9A',
+    flex: 1,
+  },
+  uploadSection: {
+    marginBottom: 16,
+  },
+  uploadArea: {
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: Colors.cardBorder,
+    borderStyle: 'dashed',
+    overflow: 'hidden',
+    backgroundColor: Colors.card,
+  },
+  uploadAreaWithImage: {
+    borderStyle: 'solid',
+    borderColor: Colors.primary,
+  },
+  uploadPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 32,
+    gap: 8,
+  },
+  uploadIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: Colors.primary + '15',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  uploadText: {
+    fontFamily: 'Nunito_600SemiBold',
+    fontSize: 15,
+    color: Colors.text,
+  },
+  uploadSubtext: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 12,
+    color: Colors.textMuted,
+  },
+  uploadedPreview: {
+    width: '100%',
+    aspectRatio: 1,
+  },
+  removePhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 8,
+  },
+  removePhotoText: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 12,
+    color: Colors.textMuted,
+  },
   promptLabel: {
     fontFamily: 'Nunito_600SemiBold',
     fontSize: 14,
@@ -614,21 +793,10 @@ const styles = StyleSheet.create({
     borderColor: Colors.cardBorder,
     marginTop: 4,
   },
-  resultImageContainer: {
+  resultImage: {
     width: '100%',
     aspectRatio: 1,
     backgroundColor: '#F5E6D3',
-    position: 'relative',
-  },
-  resultImage: {
-    width: '100%',
-    height: '100%',
-  },
-  imageOverlayLoading: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(245, 230, 211, 0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   resultDesc: {
     fontFamily: 'Nunito_400Regular',

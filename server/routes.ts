@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "node:http";
-import { enrichProfile, generateAIImageReal } from "./gemini";
+import { enrichProfile, generateAIImageReal, analyzeMemoryImage } from "./gemini";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/enrich-profile", async (req: Request, res: Response) => {
@@ -39,6 +39,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("AI generation error:", error);
       return res.status(500).json({ error: "Failed to generate AI content" });
+    }
+  });
+
+  app.post("/api/memory-agent", async (req: Request, res: Response) => {
+    try {
+      const { imageBase64, description, userName } = req.body;
+
+      if (!imageBase64 || !description) {
+        return res.status(400).json({ error: "Missing image or description" });
+      }
+
+      const result = await analyzeMemoryImage(imageBase64, description, userName || "User");
+
+      return res.json(result);
+    } catch (error) {
+      console.error("Memory agent error:", error);
+      return res.status(500).json({ error: "Failed to process memory" });
     }
   });
 
