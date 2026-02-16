@@ -15,7 +15,7 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { saveProfile, auth } = useApp();
   const [step, setStep] = useState(0);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(auth?.replitUsername || '');
   const [bio, setBio] = useState('');
   const [favoriteOrder, setFavoriteOrder] = useState('');
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
