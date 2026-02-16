@@ -1,7 +1,7 @@
-# BrewMeet - Coffee Queue Social App
+# SipVibe - Coffee Queue Social App
 
 ## Overview
-BrewMeet is a mobile app where people can pre-order coffee and get matched with others in the queue. Users can chat while waiting for their coffee, making the coffee shop experience more social. Focused on Bengaluru coffee shops.
+SipVibe is a mobile app where people can pre-order coffee and get matched with others in the queue. Users can chat while waiting for their coffee, making the coffee shop experience more social. Focused on Bengaluru coffee shops.
 
 ## Architecture
 - **Frontend**: Expo Router with React Native, file-based routing, tab navigation
@@ -72,7 +72,7 @@ BrewMeet is a mobile app where people can pre-order coffee and get matched with 
   - AI Studio card on profile tab with credit balance
   - Credits only deducted after successful generation
   - Gemini-powered image prompt generation via /api/ai-generate
-- 2026-02-09: Full BrewMeet app build
+- 2026-02-09: Full SipVibe app build
   - Phone auth + OTP verification flow
   - 4-step onboarding with interests and photo
   - 12 Bengaluru coffee shop locations with map/list discovery
