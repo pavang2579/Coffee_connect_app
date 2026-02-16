@@ -7,7 +7,7 @@ BrewMeet is a mobile app where people can pre-order coffee and get matched with 
 - **Frontend**: Expo Router with React Native, file-based routing, tab navigation
 - **Backend**: Express server on port 5000 (landing page + API + Gemini AI integration)
 - **State**: AsyncStorage for local persistence, React Context for shared state
-- **AI**: Gemini API for profile enrichment (conversation starters, matching tags, personality summary)
+- **AI**: Gemini API for profile enrichment + prompt enhancement; Hunyuan Image 3.0 via fal.ai for image generation
 - **Font**: Nunito (Google Fonts)
 - **Maps**: react-native-maps@1.18.0 with platform-specific components (NativeMap.tsx / NativeMap.web.tsx)
 
