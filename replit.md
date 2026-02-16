@@ -50,8 +50,19 @@ BrewMeet is a mobile app where people can pre-order coffee and get matched with 
 - Defensive optional chaining on chatMessages arrays
 - Gemini API endpoint: POST /api/enrich-profile
 - Gemini API endpoint: POST /api/ai-generate
+- Gemini API endpoint: POST /api/memory-agent (image analysis + art generation)
+- AI image generation: SVG-based artwork generated via Gemini AI art direction (no external image APIs)
+- Body parser limit: 20mb for base64 image uploads
 
 ## Recent Changes
+- 2026-02-16: Memory Agent & Image Upload
+  - Memory Agent: upload a meetup photo + describe the vibe, Gemini vision analyzes the image and creates custom artwork
+  - Image upload via expo-image-picker with base64 encoding
+  - SVG-based art generation using Gemini AI for art direction (palette, style, composition)
+  - Replaced external image API dependency with self-contained SVG generation
+  - Backend analyzeMemoryImage function in gemini.ts
+  - POST /api/memory-agent endpoint for image analysis
+  - Increased express body parser limit to 20mb for image uploads
 - 2026-02-11: AI Credits & AI Studio feature
   - AI Credits system: earn 3 credits per coffee order
   - Credit costs: profile_pic (3), coffee_art (2), memory (2), meetup_highlight (5), reel (5)
