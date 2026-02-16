@@ -39,7 +39,7 @@ export default function AuthScreen() {
         </Animated.View>
 
         <Animated.View entering={Platform.OS !== 'web' ? FadeInDown.delay(200).springify() : undefined}>
-          <Text style={styles.title}>Welcome to BrewMeet</Text>
+          <Text style={styles.title}>Welcome to SipVibe</Text>
           <Text style={styles.subtitle}>
             Meet new people over coffee. Enter your phone number to get started.
           </Text>

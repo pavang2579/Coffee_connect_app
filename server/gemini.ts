@@ -18,7 +18,7 @@ export async function enrichProfile(profile: {
   favoriteOrder: string;
 }): Promise<ProfileEnrichment> {
   try {
-    const prompt = `You are analyzing a user profile for a coffee meetup social app called BrewMeet. Based on the following profile, extract key details that would help match this person with compatible coffee meetup partners.
+    const prompt = `You are analyzing a user profile for a coffee meetup social app called SipVibe. Based on the following profile, extract key details that would help match this person with compatible coffee meetup partners.
 
 Profile:
 - Name: ${profile.name}
@@ -141,7 +141,7 @@ export async function generateAIImageReal(type: string, prompt: string, userName
 
 export async function analyzeMemoryImage(imageBase64: string, userDescription: string, userName: string): Promise<{ description: string; imageUrl: string }> {
   try {
-    const visionPrompt = `You are a Memory Agent for a coffee meetup app called BrewMeet. A user named ${JSON.stringify(userName)} uploaded a photo from a meetup and described it as: ${JSON.stringify(userDescription)}.
+    const visionPrompt = `You are a Memory Agent for a coffee meetup app called SipVibe. A user named ${JSON.stringify(userName)} uploaded a photo from a meetup and described it as: ${JSON.stringify(userDescription)}.
 
 Analyze the uploaded image to understand the scene, people, setting, and mood. Then create a detailed image generation prompt that would produce a beautiful, stylized artistic illustration capturing the essence of this memory.
 

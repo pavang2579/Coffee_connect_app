@@ -1,13 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const KEYS = {
-  PROFILE: 'brewmeet_profile',
-  ORDERS: 'brewmeet_orders',
-  MATCHES: 'brewmeet_matches',
-  MESSAGES: 'brewmeet_messages',
-  AUTH: 'brewmeet_auth',
-  AI_CREDITS: 'brewmeet_ai_credits',
-  AI_GALLERY: 'brewmeet_ai_gallery',
+  PROFILE: 'sipvibe_profile',
+  ORDERS: 'sipvibe_orders',
+  MATCHES: 'sipvibe_matches',
+  MESSAGES: 'sipvibe_messages',
+  AUTH: 'sipvibe_auth',
+  AI_CREDITS: 'sipvibe_ai_credits',
+  AI_GALLERY: 'sipvibe_ai_gallery',
 };
 
 export interface AuthData {
