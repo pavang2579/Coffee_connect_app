@@ -14,6 +14,9 @@ export interface AuthData {
   phoneNumber: string;
   isVerified: boolean;
   verifiedAt: number;
+  replitUserId?: string;
+  replitUsername?: string;
+  replitProfileImage?: string;
 }
 
 export interface Profile {

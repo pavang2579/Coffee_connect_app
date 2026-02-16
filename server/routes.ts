@@ -3,6 +3,22 @@ import { createServer, type Server } from "node:http";
 import { enrichProfile, generateAIImageReal, analyzeMemoryImage } from "./gemini";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  app.get("/api/auth/me", (req: Request, res: Response) => {
+    const userId = req.headers["x-replit-user-id"] as string | undefined;
+    const userName = req.headers["x-replit-user-name"] as string | undefined;
+    const userProfileImage = req.headers["x-replit-user-profile-image"] as string | undefined;
+
+    if (!userId || !userName) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+
+    return res.json({
+      id: userId,
+      username: userName,
+      profileImage: userProfileImage || null,
+    });
+  });
+
   app.post("/api/enrich-profile", async (req: Request, res: Response) => {
     try {
       const { name, bio, interests, favoriteOrder } = req.body;
