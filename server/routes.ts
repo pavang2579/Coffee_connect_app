@@ -36,9 +36,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await generateAIImageReal(type, prompt, userName || "User");
 
       return res.json(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error("AI generation error:", error);
-      return res.status(500).json({ error: "Failed to generate AI content" });
+      const isQuota = error?.status === 429 || error?.message?.includes("quota");
+      const msg = isQuota
+        ? "Image generation quota exceeded. Please enable billing on your Google AI Studio account or try again later."
+        : "Failed to generate AI content";
+      return res.status(isQuota ? 429 : 500).json({ error: msg });
     }
   });
 
@@ -53,9 +57,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await analyzeMemoryImage(imageBase64, description, userName || "User");
 
       return res.json(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Memory agent error:", error);
-      return res.status(500).json({ error: "Failed to process memory" });
+      const isQuota = error?.status === 429 || error?.message?.includes("quota");
+      const msg = isQuota
+        ? "Image generation quota exceeded. Please enable billing on your Google AI Studio account or try again later."
+        : "Failed to process memory";
+      return res.status(isQuota ? 429 : 500).json({ error: msg });
     }
   });
 

@@ -1,15 +1,13 @@
 import { GoogleGenAI } from "@google/genai";
-import { fal } from "@fal-ai/client";
 
 // DON'T DELETE THIS COMMENT
 // the newest Gemini model series is "gemini-2.5-flash" or "gemini-2.5-pro"
 // do not change this unless explicitly requested by the user
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+const imageAi = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "" });
 
-fal.config({
-  credentials: process.env.FAL_KEY || "",
-});
+const IMAGE_MODEL = "gemini-2.5-flash-image";
 
 export interface ProfileEnrichment {
   conversationStarters: string[];
@@ -88,7 +86,7 @@ function getDefaultEnrichment(): ProfileEnrichment {
   };
 }
 
-async function generateImagePrompt(type: string, prompt: string, userName: string): Promise<string> {
+async function generateImagePrompt(type: string, prompt: string, userName: string): Promise<{ imagePrompt: string; description: string }> {
   const contextMap: Record<string, string> = {
     profile_pic: `Create a detailed image generation prompt for a stylized artistic portrait/avatar for a person named "${userName}". User's idea: "${prompt}". Make it a beautiful, warm, artistic portrait suitable for a coffee social app. Do NOT include any text or watermarks in the image.`,
     coffee_art: `Create a detailed image generation prompt for coffee-themed artwork. User's idea: "${prompt}". Make it a beautiful, warm, cozy coffee scene. Do NOT include any text or watermarks in the image.`,
@@ -120,51 +118,51 @@ Return a JSON with:
 
     const rawJson = response.text;
     if (rawJson) {
-      const result = JSON.parse(rawJson);
-      return JSON.stringify(result);
+      return JSON.parse(rawJson);
     }
   } catch (error) {
     console.error("Prompt generation error:", error);
   }
 
-  return JSON.stringify({
+  return {
     imagePrompt: `A beautiful ${type.replace('_', ' ')} scene, warm golden lighting, artistic style, coffee shop atmosphere, ${prompt}`,
     description: `A beautiful ${type.replace('_', ' ')} artwork inspired by: ${prompt}`,
-  });
+  };
 }
 
-async function generateHunyuanImage(imagePrompt: string): Promise<string> {
+async function generateImageWithGemini(imagePrompt: string): Promise<string> {
   try {
-    const result = await fal.subscribe("fal-ai/hunyuan-image/v3/text-to-image", {
-      input: {
-        prompt: imagePrompt,
-        image_size: "square_hd" as any,
-        num_inference_steps: 28,
-        guidance_scale: 7.5,
-        num_images: 1,
-        enable_safety_checker: true,
-        output_format: "jpeg" as any,
-      },
-      logs: false,
+    const response = await imageAi.models.generateContent({
+      model: IMAGE_MODEL,
+      contents: imagePrompt,
+      config: {
+        responseModalities: ["TEXT", "IMAGE"],
+      } as any,
     });
 
-    const data = result.data as any;
-    if (data?.images && data.images.length > 0 && data.images[0].url) {
-      return data.images[0].url;
+    const candidates = (response as any).candidates;
+    if (candidates && candidates.length > 0) {
+      const parts = candidates[0].content?.parts;
+      if (parts) {
+        for (const part of parts) {
+          if (part.inlineData) {
+            const mimeType = part.inlineData.mimeType || "image/png";
+            return `data:${mimeType};base64,${part.inlineData.data}`;
+          }
+        }
+      }
     }
 
-    throw new Error("No image returned from Hunyuan");
+    throw new Error("No image returned from Gemini image generation");
   } catch (error) {
-    console.error("Hunyuan image generation error:", error);
+    console.error("Gemini image generation error:", error);
     throw error;
   }
 }
 
 export async function generateAIImageReal(type: string, prompt: string, userName: string): Promise<{ description: string; imageUrl: string }> {
-  const promptResultStr = await generateImagePrompt(type, prompt, userName);
-  const promptResult = JSON.parse(promptResultStr);
-
-  const imageUrl = await generateHunyuanImage(promptResult.imagePrompt);
+  const promptResult = await generateImagePrompt(type, prompt, userName);
+  const imageUrl = await generateImageWithGemini(promptResult.imagePrompt);
 
   return {
     description: promptResult.description,
@@ -211,7 +209,7 @@ Return JSON with:
     const rawJson = response.text;
     if (rawJson) {
       const memoryData = JSON.parse(rawJson);
-      const imageUrl = await generateHunyuanImage(memoryData.imagePrompt);
+      const imageUrl = await generateImageWithGemini(memoryData.imagePrompt);
 
       return {
         description: `${memoryData.vibeAnalysis} ${memoryData.description}`,
