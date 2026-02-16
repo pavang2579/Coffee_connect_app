@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Platform } from 'react-native';
 import MapView, { Marker, Callout } from 'react-native-maps';
 import Colors from '@/constants/colors';
 import { BENGALURU_COFFEE_SHOPS, BENGALURU_CENTER } from '@/lib/coffee-shops';
@@ -20,19 +20,25 @@ export default function NativeMap() {
             pinColor={Colors.primary}
           >
             <Callout
+              tooltip
               onPress={() => {
                 router.push({ pathname: '/order', params: { shopId: shop.id, shopName: shop.name } });
               }}
             >
-              <View style={styles.callout}>
-                <Text style={styles.calloutTitle}>{shop.name}</Text>
-                <Text style={styles.calloutArea}>{shop.area}</Text>
-                <View style={styles.calloutRow}>
-                  <View style={styles.calloutActiveDot} />
-                  <Text style={styles.calloutActive}>{shop.activeUsers} here now</Text>
+              <View style={styles.calloutBubble}>
+                <View style={styles.calloutContent}>
+                  <Text style={styles.calloutTitle} numberOfLines={1}>{shop.name}</Text>
+                  <Text style={styles.calloutArea} numberOfLines={1}>{shop.area}</Text>
+                  <View style={styles.calloutRow}>
+                    <View style={styles.calloutActiveDot} />
+                    <Text style={styles.calloutActive}>{shop.activeUsers} here now</Text>
+                  </View>
+                  <Text style={styles.calloutSpec} numberOfLines={1}>{shop.speciality}</Text>
+                  <View style={styles.calloutBtn}>
+                    <Text style={styles.calloutBtnText}>Tap to order</Text>
+                  </View>
                 </View>
-                <Text style={styles.calloutSpec}>{shop.speciality}</Text>
-                <Text style={styles.calloutTap}>Tap to order</Text>
+                <View style={styles.calloutArrow} />
               </View>
             </Callout>
           </Marker>
@@ -49,48 +55,79 @@ const styles = StyleSheet.create({
   map: {
     flex: 1,
   },
-  callout: {
-    padding: 8,
-    minWidth: 160,
+  calloutBubble: {
+    alignItems: 'center',
+  },
+  calloutContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    width: 200,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.18,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 6,
+      },
+    }),
+  },
+  calloutArrow: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 10,
+    borderRightWidth: 10,
+    borderTopWidth: 10,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: '#FFFFFF',
+    marginTop: -1,
   },
   calloutTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    color: Colors.text,
+    fontWeight: '700',
+    fontSize: 15,
+    color: '#1A1A1A',
     marginBottom: 2,
   },
   calloutArea: {
-    fontFamily: 'Nunito_400Regular',
     fontSize: 12,
-    color: Colors.textSecondary,
-    marginBottom: 6,
+    color: '#777777',
+    marginBottom: 8,
   },
   calloutRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     marginBottom: 4,
   },
   calloutActiveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: Colors.success,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#4CAF50',
   },
   calloutActive: {
-    fontFamily: 'Nunito_600SemiBold',
-    fontSize: 11,
-    color: Colors.success,
+    fontWeight: '600',
+    fontSize: 12,
+    color: '#4CAF50',
   },
   calloutSpec: {
-    fontFamily: 'Nunito_400Regular',
     fontSize: 11,
-    color: Colors.textMuted,
-    marginBottom: 4,
+    color: '#999999',
+    marginBottom: 10,
   },
-  calloutTap: {
-    fontFamily: 'Nunito_600SemiBold',
-    fontSize: 11,
-    color: Colors.primary,
+  calloutBtn: {
+    backgroundColor: Colors.primary,
+    borderRadius: 8,
+    paddingVertical: 7,
+    alignItems: 'center',
+  },
+  calloutBtnText: {
+    fontWeight: '700',
+    fontSize: 12,
+    color: '#FFFFFF',
   },
 });
