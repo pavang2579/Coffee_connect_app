@@ -7,7 +7,7 @@ BrewMeet is a mobile app where people can pre-order coffee and get matched with 
 - **Frontend**: Expo Router with React Native, file-based routing, tab navigation
 - **Backend**: Express server on port 5000 (landing page + API + Gemini AI integration)
 - **State**: AsyncStorage for local persistence, React Context for shared state
-- **AI**: Gemini API for profile enrichment + prompt enhancement; Hunyuan Image 3.0 via fal.ai for image generation
+- **AI**: Gemini API (via Replit AI Integration) for profile enrichment + prompt enhancement + image generation (gemini-2.5-flash-image)
 - **Font**: Nunito (Google Fonts)
 - **Maps**: react-native-maps@1.18.0 with platform-specific components (NativeMap.tsx / NativeMap.web.tsx)
 
@@ -55,14 +55,14 @@ BrewMeet is a mobile app where people can pre-order coffee and get matched with 
 - Body parser limit: 20mb for base64 image uploads
 
 ## Recent Changes
-- 2026-02-16: Memory Agent & Image Upload
+- 2026-02-16: Replit AI Integration for Image Generation
+  - Switched from direct Google API key to Replit AI Integration (AI_INTEGRATIONS_GEMINI_BASE_URL + AI_INTEGRATIONS_GEMINI_API_KEY)
+  - Image generation uses gemini-2.5-flash-image model via Replit credits (no external billing needed)
+  - Integration client in server/replit_integrations/image/client.ts
+  - All Gemini calls (text + image) now routed through Replit AI Integration
   - Memory Agent: upload a meetup photo + describe the vibe, Gemini vision analyzes the image and creates custom artwork
   - Image upload via expo-image-picker with base64 encoding
-  - SVG-based art generation using Gemini AI for art direction (palette, style, composition)
-  - Replaced external image API dependency with self-contained SVG generation
-  - Backend analyzeMemoryImage function in gemini.ts
   - POST /api/memory-agent endpoint for image analysis
-  - Increased express body parser limit to 20mb for image uploads
 - 2026-02-11: AI Credits & AI Studio feature
   - AI Credits system: earn 3 credits per coffee order
   - Credit costs: profile_pic (3), coffee_art (2), memory (2), meetup_highlight (5), reel (5)
