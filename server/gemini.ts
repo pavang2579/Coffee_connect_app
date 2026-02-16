@@ -1,13 +1,8 @@
-import { GoogleGenAI } from "@google/genai";
+import { ai, generateImage } from "./replit_integrations/image/client";
 
 // DON'T DELETE THIS COMMENT
 // the newest Gemini model series is "gemini-2.5-flash" or "gemini-2.5-pro"
 // do not change this unless explicitly requested by the user
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
-const imageAi = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "" });
-
-const IMAGE_MODEL = "gemini-2.5-flash-image";
 
 export interface ProfileEnrichment {
   conversationStarters: string[];
@@ -131,33 +126,7 @@ Return a JSON with:
 }
 
 async function generateImageWithGemini(imagePrompt: string): Promise<string> {
-  try {
-    const response = await imageAi.models.generateContent({
-      model: IMAGE_MODEL,
-      contents: imagePrompt,
-      config: {
-        responseModalities: ["TEXT", "IMAGE"],
-      } as any,
-    });
-
-    const candidates = (response as any).candidates;
-    if (candidates && candidates.length > 0) {
-      const parts = candidates[0].content?.parts;
-      if (parts) {
-        for (const part of parts) {
-          if (part.inlineData) {
-            const mimeType = part.inlineData.mimeType || "image/png";
-            return `data:${mimeType};base64,${part.inlineData.data}`;
-          }
-        }
-      }
-    }
-
-    throw new Error("No image returned from Gemini image generation");
-  } catch (error) {
-    console.error("Gemini image generation error:", error);
-    throw error;
-  }
+  return generateImage(imagePrompt);
 }
 
 export async function generateAIImageReal(type: string, prompt: string, userName: string): Promise<{ description: string; imageUrl: string }> {
