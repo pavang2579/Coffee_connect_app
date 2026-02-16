@@ -24,6 +24,7 @@ function RootLayoutNav() {
       <Stack.Screen name="matching" options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="user-profile/[id]" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="ai-studio" options={{ animation: 'slide_from_right' }} />
     </Stack>
   );
 }

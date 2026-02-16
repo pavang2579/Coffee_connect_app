@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, Pressable, Image, TextInput, StyleSheet, Platform, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, Pressable, Image, TextInput, StyleSheet, Platform, ActivityIndicator, Alert, Modal, Dimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -65,14 +65,23 @@ function GenOptionCard({ option, onPress, disabled }: { option: GenOption; onPre
   );
 }
 
-function GalleryItem({ item }: { item: { id: string; type: AIGenType; imageUrl: string; prompt: string; createdAt: number } }) {
+interface GalleryItemData {
+  id: string;
+  type: AIGenType;
+  imageUrl: string;
+  prompt: string;
+  createdAt: number;
+  creditCost?: number;
+}
+
+function GalleryItem({ item, onPress }: { item: GalleryItemData; onPress: () => void }) {
   return (
-    <View style={styles.galleryItem}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.galleryItem, pressed && { opacity: 0.8 }]}>
       <Image source={{ uri: item.imageUrl }} style={styles.galleryImage} />
       <View style={styles.galleryOverlay}>
         <Text style={styles.galleryType}>{AI_GEN_LABELS[item.type]}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -86,6 +95,7 @@ export default function AIStudioScreen() {
   const [uploadedImageBase64, setUploadedImageBase64] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedResult, setGeneratedResult] = useState<{ description: string; imageUrl: string } | null>(null);
+  const [viewingItem, setViewingItem] = useState<GalleryItemData | null>(null);
   const webTopInset = Platform.OS === 'web' ? 67 : 0;
   const webBottomInset = Platform.OS === 'web' ? 34 : 0;
 
@@ -276,7 +286,7 @@ export default function AIStudioScreen() {
                 <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Your Gallery</Text>
                 <View style={styles.galleryGrid}>
                   {aiGallery.map(item => (
-                    <GalleryItem key={item.id} item={item} />
+                    <GalleryItem key={item.id} item={item} onPress={() => setViewingItem(item)} />
                   ))}
                 </View>
               </Animated.View>
@@ -398,9 +408,52 @@ export default function AIStudioScreen() {
           </Animated.View>
         )}
       </ScrollView>
+
+      <Modal
+        visible={!!viewingItem}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setViewingItem(null)}
+      >
+        {viewingItem && (
+          <View style={styles.modalOverlay}>
+            <Pressable style={styles.modalDismiss} onPress={() => setViewingItem(null)} />
+            <View style={[styles.modalContent, { paddingBottom: insets.bottom + webBottomInset + 16 }]}>
+              <View style={styles.modalHeader}>
+                <View>
+                  <Text style={styles.modalTitle}>{AI_GEN_LABELS[viewingItem.type]}</Text>
+                  <Text style={styles.modalDate}>
+                    {new Date(viewingItem.createdAt).toLocaleDateString('en-IN', {
+                      day: 'numeric', month: 'short', year: 'numeric'
+                    })}
+                  </Text>
+                </View>
+                <Pressable onPress={() => setViewingItem(null)} style={styles.modalCloseBtn}>
+                  <Ionicons name="close" size={22} color={Colors.text} />
+                </Pressable>
+              </View>
+              <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+                <Image source={{ uri: viewingItem.imageUrl }} style={styles.modalImage} />
+                <View style={styles.modalDetails}>
+                  <Text style={styles.modalPromptLabel}>Prompt</Text>
+                  <Text style={styles.modalPrompt}>{viewingItem.prompt}</Text>
+                  {viewingItem.creditCost && (
+                    <View style={styles.modalCostRow}>
+                      <Ionicons name="sparkles" size={13} color="#C48A1A" />
+                      <Text style={styles.modalCostText}>{viewingItem.creditCost} credits used</Text>
+                    </View>
+                  )}
+                </View>
+              </ScrollView>
+            </View>
+          </View>
+        )}
+      </Modal>
     </View>
   );
 }
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
   container: {
@@ -820,5 +873,88 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_600SemiBold',
     fontSize: 14,
     color: Colors.primary,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  modalDismiss: {
+    flex: 1,
+  },
+  modalContent: {
+    backgroundColor: Colors.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '90%',
+    paddingTop: 4,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  modalTitle: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 18,
+    color: Colors.text,
+  },
+  modalDate: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 12,
+    color: Colors.textMuted,
+    marginTop: 2,
+  },
+  modalCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+  },
+  modalImage: {
+    width: SCREEN_WIDTH,
+    height: SCREEN_WIDTH,
+    backgroundColor: '#F5E6D3',
+  },
+  modalDetails: {
+    padding: 20,
+  },
+  modalPromptLabel: {
+    fontFamily: 'Nunito_600SemiBold',
+    fontSize: 12,
+    color: Colors.textMuted,
+    textTransform: 'uppercase' as const,
+    letterSpacing: 1,
+    marginBottom: 6,
+  },
+  modalPrompt: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 15,
+    color: Colors.text,
+    lineHeight: 22,
+    marginBottom: 12,
+  },
+  modalCostRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FFF8E7',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#F5D68E',
+  },
+  modalCostText: {
+    fontFamily: 'Nunito_600SemiBold',
+    fontSize: 12,
+    color: '#C48A1A',
   },
 });
